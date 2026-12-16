@@ -36,6 +36,7 @@
       <button>LTE</button>
       <button>FR1</button>
       <button>UWB</button>
+      <button>FR2</button>
     </div>
 
     <div class="status">
@@ -49,6 +50,7 @@
           style="
             display: flex;
             justify-content: center;
+            flex-direction: column;
             align-items: center;
             height: 100%;
           "
@@ -56,6 +58,7 @@
           <h5 class="card-title no-connection" id="status_span">
             No Connection
           </h5>
+          <p class="small text-danger mb-0" id="status_error" style="overflow-wrap: anywhere; overflow-y: auto"></p>
         </div>
       </div>
 

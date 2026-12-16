@@ -1,4 +1,4 @@
-export const DUT_TYPE_MAPPING_EXT = ["ww1703_row", "ww1703_na", "aa1704", "cc2003", "cc1906", "cc1802", "cc1906", "cc2010_non_sig", "cc2010_sig", "aa2xx6", "wifi_bt_uwb_aa2xx6", "cell_wifi_bt_aa2xx6", "aa21xx", "aa21xx_wifi_bt", "cc2018_non_sig", "cc2018_sig", "bb1704", "c38", "bb1912", "bb20xx", "cc2003", "aa200x_wifi", "aa200x_bt", "aa200x_cell", "aa200x_cell_wifi_bt", "aa200x_tethered_nonsig", "bb2103_wifi", "bb2103_bt", "bb2103_wifi_bt", "bb2004_bt", "bb1912_wifi_bt", "bb2004_wifi_bt", "zz2053_bt", "bb2010_wifi_bt", "bb1805_wifi_bt", "bb1805_thread", "dut_aa21x3_aa21x7_wifi", "dut_aa21x3_aa21x7_bt", "dut_aa21x3_aa21x7_cell", "dut_aa21x3_aa21x7_cell_sig", "dut_aa21x3_aa21x7_2rx_cell", "dut_aa22x3_aa22x7_wifi", "dut_aa22x3_aa22x7_bt", "dut_aa22x3_aa22x7_cell", "dut_aa22x3_aa22x7_cell_sig", "dut_aa22x3_aa22x7_2rx_cell", "cell_regulatory_aa22x3_aa22x7_non_sig", "cell_regulatory_aa22x3_aa22x7_sig", "projectx_aa22x3_aa22x7", "aa22x3_thread", "aa22x3_wifi_bt", "dut_r2_uwb_diags", "bb2113_wifi_bt_thread", "bb2112_wifi_bt_thread", "bb2206_wifi_bt_thread", "bb2205_wifi_bt_thread", "cc220x_wifi_bt", "cc220x_non_sig","cc220x_wifi","cc220x_bt","cc220x_sig","dut_uwb_non_sig","cc2302_wifi","zz2346_wifi","cc2408_wifi_sdm","zz2346_wifi_sdm","cc241x_wifi","cc241x_bt","cc241x_fr1","cc2409_bt","zz24xx_bt","ww24xx_wifi_bt"];
+export const DUT_TYPE_MAPPING_EXT = ["ww1703_row", "ww1703_na", "aa1704", "cc2003", "cc1906", "cc1802", "cc1906", "cc2010_non_sig", "cc2010_sig", "aa2xx6", "wifi_bt_uwb_aa2xx6", "cell_wifi_bt_aa2xx6", "aa21xx", "aa21xx_wifi_bt", "cc2018_non_sig", "cc2018_sig", "bb1704", "c38", "bb1912", "bb20xx", "cc2003", "aa200x_wifi", "aa200x_bt", "aa200x_cell", "aa200x_cell_wifi_bt", "aa200x_tethered_nonsig", "bb2103_wifi", "bb2103_bt", "bb2103_wifi_bt", "bb2004_bt", "bb1912_wifi_bt", "bb2004_wifi_bt", "zz2053_bt", "bb2010_wifi_bt", "bb1805_wifi_bt", "bb1805_thread", "dut_aa21x3_aa21x7_wifi", "dut_aa21x3_aa21x7_bt", "dut_aa21x3_aa21x7_cell", "dut_aa21x3_aa21x7_cell_sig", "dut_aa21x3_aa21x7_2rx_cell", "dut_aa22x3_aa22x7_wifi", "dut_aa22x3_aa22x7_bt", "dut_aa22x3_aa22x7_cell", "dut_aa22x3_aa22x7_cell_sig", "dut_aa22x3_aa22x7_2rx_cell", "cell_regulatory_aa22x3_aa22x7_non_sig", "cell_regulatory_aa22x3_aa22x7_sig", "projectx_aa22x3_aa22x7", "aa22x3_thread", "aa22x3_wifi_bt", "dut_r2_uwb_diags", "bb2113_wifi_bt_thread", "bb2112_wifi_bt_thread", "bb2206_wifi_bt_thread", "bb2205_wifi_bt_thread", "cc220x_wifi_bt", "cc220x_non_sig","cc220x_wifi","cc220x_bt","cc220x_sig","dut_uwb_non_sig","cc2302_wifi","zz2346_wifi","cc2408_wifi_sdm","zz2346_wifi_sdm","cc241x_wifi","cc241x_bt","cc241x_fr1","cc2409_bt","zz24xx_bt","ww24xx_wifi_bt","aa23x9_non_sig"];
 export var str_device_type = "";
 const ru_length_5_map = {'375':'26T','750':"52T",'1500':'242T','3000':'484T','6000':'968T','8000':'996T',"":""}
 const ru_length_6_map = {'375':'26T','750':"52T",'1500':'106T','3000':'242T','6000':'968T','8000':'996T',"":""}
@@ -59,10 +59,38 @@ export var uwb_par_dict = {
   "Config": uwb_configs
 }
 
+// FR2 (mmWave): text boxes suggesting the values the FR2 DLC takes, sent as text under these
+// names. Any value can be typed: the DLC checks every command and answers Fail with the reason.
+// A blank field is left out; a blank beamId2 means "same as beamId1".
+const fr2_beam_ids = Array.from({length: 23}, (_, i) => i.toString());
+export var fr2_par_dict = {
+  "band": ["n258SB1","n258SB2","n260","n261"],
+  "numberOfCarriers": ["1","2","3","4"],
+  "bandwidth": ["50","100"],
+  "channel": ["LOW","MID","HIGH"],
+  "numberOfResourceBlocks": ["1","FULL"],
+  "resourceBlockStart": ["LOW","MID","HIGH"],
+  "mode": ["SISO-DUAL","MIMO","SISO-H","SISO-V"],
+  "modulation": ["QPSK","PIBPSK","16QAM","64QAM","256QAM"],
+  "beamId1": fr2_beam_ids,
+  "beamId2": fr2_beam_ids,
+  "power_settings": ["1","0"],
+  "command": ["tx:on","tx:off"]
+}
+export const fr2_labels = {"bandwidth": "bandwidth (MHz)", "beamId1": "beamId1 (H beam)", "beamId2": "beamId2 (V beam)"};
+export const fr2_defaults = {"modulation": "QPSK", "power_settings": "1"};
+
 
 export function commandToChoice(command,test_type){
   var choiceDict = {};
   let tech = command["technology"]
+  if (tech == "FR2"){//first: an FR2 band such as "n258SB1" would pass the LTE check below
+    const choice = {};
+    for (const k in fr2_par_dict){
+      choice[k] = (command[k] === undefined || command[k] === null) ? "" : command[k].toString();
+    }
+    return choice;
+  }
   if ("Mode" in command && ((command["Mode"].includes("DTS")) || (command["Mode"].includes("UNII")))){// is wifi
     let mode = command["Mode"];
     choiceDict["Ant"] = command["Core"].toString();
@@ -490,6 +518,34 @@ export function choiceToJsonCommand(dict,testType) {
         "power": parseFloat(dict["Power_dBm"]),
         "clientConfiguration": dict["Config"]
       });
+    }
+
+    else if(testType === "FR2"){//all text; technology, bandwidthUnits, model and antenna are fixed
+      const text = (k) => (dict[k] === undefined || dict[k] === null ? "" : dict[k].toString().trim());
+      const command = {
+        "technology": "FR2",
+        "band": text("band"),
+        "numberOfCarriers": text("numberOfCarriers"),
+        "bandwidth": text("bandwidth"),
+        "bandwidthUnits": "MHz",
+        "channel": text("channel"),
+        "numberOfResourceBlocks": text("numberOfResourceBlocks"),
+        "resourceBlockStart": text("resourceBlockStart"),
+        "mode": text("mode"),
+        "modulation": text("modulation"),
+        "model": "",
+        "antenna": "M1",
+        "beamId1": text("beamId1"),
+        "beamId2": text("beamId2") || text("beamId1"),
+        "power_settings": text("power_settings"),
+        "command": text("command")
+      };
+      for (const k in command){//a blank field is left out: the DLC names it in its Fail reply
+        if (k in fr2_par_dict && !command[k]){
+          delete command[k];
+        }
+      }
+      return JSON.stringify(command);
     }
     return null;
     
