@@ -1,7 +1,7 @@
 
 // Get the subtitle buttons and the main page element
 import {choiceToJsonCommand,commandToChoice} from "./jsonModify.js";
-import {wifi_par_dict,bt_par_dict,lte_par_dict,fr1_par_dict,DUT_TYPE_MAPPING_EXT}  from "./jsonModify.js";
+import {wifi_par_dict,bt_par_dict,lte_par_dict,fr1_par_dict,uwb_par_dict,DUT_TYPE_MAPPING_EXT}  from "./jsonModify.js";
 import {adjust_selection}  from "./adjust.js";
 import { qurey,connect,completeEmitting,update_status} from "./network.js";
 import {readFR1Channels} from "./adjust.js"
@@ -173,7 +173,9 @@ document.addEventListener('DOMContentLoaded', function() {
   
   function isWifiPowerChange(newCommand){
     try{
-      if (newCommand['technology'].includes('BT')|| parseInt(newCommand['power'])<=5){
+      // UWB re-sends the same signal with a new power while tuning: always the normal path,
+      // so lastCommand (status.Json) is the command really sent
+      if (newCommand['technology'].includes('BT') || newCommand['technology'] === 'UWB' || parseInt(newCommand['power'])<=5){
         return false
       }
       delete newCommand.power;
@@ -284,6 +286,9 @@ document.addEventListener('DOMContentLoaded', function() {
       }else if (button.textContent === 'BT') {
         var parDict = bt_par_dict;
         selected_test = "BT";
+      }else if (button.textContent === 'UWB') {
+        var parDict = uwb_par_dict;
+        selected_test = "UWB";
       }
       selected_par_dict = parDict
       // Add the appropriate number of group elements to the main page
@@ -403,6 +408,7 @@ function setTestType(){
   else if (current_test == 'BT'){str ='bt'}
   else if (current_test == 'LTE'){str = 'cell'}
   else if (current_test == 'FR1'){str = 'sig'}
+  else if (current_test == 'UWB'){str = 'uwb'}
 
   const datalist = document.getElementById('tmp_datalist');
   for(let k= 0;k<DUT_TYPE_MAPPING_EXT.length; k++){

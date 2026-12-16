@@ -47,6 +47,18 @@ export var bt_par_dict = {
   "Power_Index":"1-30"
 }
 
+// UWB: the 37 client configurations ("UL Identifier") Chamber Control can send
+const uwb_configs = ["000","001","007","009","011","016","101","102","201","501","503","601","603","605","607",
+  "701","702","703","704","705","706","801_0","801_64","802","803","804_0","804_64","805","806","807_0","807_64",
+  "808","809","810_0","810_64","811","812"];
+
+export var uwb_par_dict = {
+  "Channel": ["5","9"],
+  "Ant": ["1","2"],
+  "Power_dBm": ["-10","-6.25","0"],//suggestions only: any number in 0.25 dB steps can be typed
+  "Config": uwb_configs
+}
+
 
 export function commandToChoice(command,test_type){
   var choiceDict = {};
@@ -155,6 +167,14 @@ export function commandToChoice(command,test_type){
       let s = k.toString().toLowerCase()
       if(s in command){choiceDict[k] = command[s]}
       if(k == 'RB-Offset'){choiceDict[k] = command['rb']}
+    }
+  }
+  else if (tech == "UWB"){//UWB: a new object, so uwb_par_dict keeps its lists
+    return {
+      "Channel": command["channel"].toString(),
+      "Ant": command["ant"].toString(),
+      "Power_dBm": command["power"].toString(),
+      "Config": command["config"].toString()
     }
   }
   else if (tech=="BT"||tech == "BT-5G"||tech == "Bluetooth" ){//BT 
@@ -460,6 +480,16 @@ export function choiceToJsonCommand(dict,testType) {
       dict_command["srb"] = dict['RB-Offset'].split("-")[1];
       dict_command["nrb"] = dict['RB-Offset'].split("-")[0];
       return JSON.stringify(dict_command);
+    }
+
+    else if(testType === "UWB"){//the UWB DLC's names: ant -> antenna, config -> clientConfiguration
+      return JSON.stringify({
+        "technology": "UWB",
+        "channel": parseInt(dict["Channel"]),
+        "antenna": dict["Ant"],
+        "power": parseFloat(dict["Power_dBm"]),
+        "clientConfiguration": dict["Config"]
+      });
     }
     return null;
     
