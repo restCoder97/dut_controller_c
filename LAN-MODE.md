@@ -50,7 +50,7 @@ Only the transport changes, so the page and the test software keep all their log
 1. **Mac:** double-click `Start DUT Controller.command`. A Terminal window lists the Mac's
    addresses and then logs every command; the page opens in the browser. Keep both open
    (the program keeps the Mac awake while it runs).
-2. **Page:** choose the tab (WIFI / BT / LTE / FR1 / UWB), Test Type, **Chamber**, Comport, Firmware
+2. **Page:** choose the tab (WIFI / BT / LTE / FR1 / UWB / GSM / WCDMA), Test Type, **Chamber**, Comport, Firmware
    and the DUT program's IP/Port as usual, click **Connect**. Check that **Link** says
    *LAN* and click **Listen**. The line under Link shows the addresses for the test PC,
    whether the test software is connected and which chamber the page listens on.
