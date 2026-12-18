@@ -59,6 +59,26 @@ export var uwb_par_dict = {
   "Config": uwb_configs
 }
 
+// GSM and WCDMA: a phone on a call with the callbox. The DLC uses Command, Ant and Power_dBm; the rest is for the record
+const cell_commands = ["Toggle","Device","Call established","Reset"];
+export var gsm_par_dict = {
+  "Band": ["GSM850","PCS1900"],
+  "Channel": ["128","190","251","512","661","810"],
+  "Modulation": ["GMSK","8PSK"],
+  "Slots": ["1","2","3","4"],
+  "Power_dBm": ["33","30"],//suggestions only: any number can be typed
+  "Ant": ["1","2","3","4"],
+  "Command": cell_commands
+}
+export var wcdma_par_dict = {
+  "Band": ["B2","B4","B5"],
+  "Channel": ["9262","9400","9538","1312","1413","1513","4132","4183","4233"],
+  "Mode": ["RMC"],
+  "Power_dBm": ["24"],//suggestions only: any number can be typed
+  "Ant": ["1","2","3","4"],
+  "Command": cell_commands
+}
+
 
 export function commandToChoice(command,test_type){
   var choiceDict = {};
@@ -159,6 +179,17 @@ export function commandToChoice(command,test_type){
     }
     choiceDict["Power-Class"] = "3"
     choiceDict["Technology"] = "FR1"
+  }
+  else if (tech == "GSM" || tech == "WCDMA"){//GSM or WCDMA, before LTE (a WCDMA band is B2, B4 or B5): a new object, so the tab's lists are kept
+    const cell_dict = (tech == "GSM") ? gsm_par_dict : wcdma_par_dict;
+    var cell_choice = {};
+    for(const k in cell_dict){
+      let s = k.toString().toLowerCase()
+      if(s in command){cell_choice[k] = command[s].toString()}
+    }
+    cell_choice["Power_dBm"] = command["power"].toString();
+    if(!("command" in command)){cell_choice["Command"] = "Toggle"}
+    return cell_choice
   }
   else if('band' in command && command['band'].includes('B') && ! command['band'].toLowerCase().includes('unii')){//is LTE
     choiceDict = lte_par_dict;
@@ -490,6 +521,19 @@ export function choiceToJsonCommand(dict,testType) {
         "power": parseFloat(dict["Power_dBm"]),
         "clientConfiguration": dict["Config"]
       });
+    }
+
+    else if(testType === "GSM" || testType === "WCDMA"){//the cell DLC reads command, technology, antenna and power
+      var cell_command = {
+        "command": dict["Command"],
+        "technology": testType,//"WCDMA", not "W-CDMA": the DLC looks for "wcdma" or "gsm" in it
+        "antenna": dict["Ant"],
+        "power": dict["Power_dBm"]
+      };
+      for(const k in dict){//the other boxes go along in lower case, for the record
+        if(!["Command","Ant","Power_dBm"].includes(k)){cell_command[k.toLowerCase()] = dict[k]}
+      }
+      return JSON.stringify(cell_command);
     }
     return null;
     
