@@ -2,8 +2,9 @@
 // Get the subtitle buttons and the main page element
 import {choiceToJsonCommand,commandToChoice} from "./jsonModify.js";
 import {wifi_par_dict,bt_par_dict,lte_par_dict,fr1_par_dict,uwb_par_dict,gsm_par_dict,wcdma_par_dict,DUT_TYPE_MAPPING_EXT}  from "./jsonModify.js";
+import {fr2_par_dict,fr2_labels,fr2_defaults}  from "./jsonModify.js";
 import {adjust_selection}  from "./adjust.js";
-import { qurey,connect,completeEmitting,update_status} from "./network.js";
+import { qurey,connect,completeEmitting,failEmitting,update_status} from "./network.js";
 import {readFR1Channels} from "./adjust.js"
 
 Element.prototype.remove = function() {
@@ -51,6 +52,7 @@ document.addEventListener('DOMContentLoaded', function() {
   mainPage = document.querySelector('#group-area');
   subtitleButtons = document.querySelectorAll('.subtitle button');
   var status = document.getElementById('status_span');
+  var status_error = document.getElementById('status_error');
   send_button = document.querySelector('#send-button');
   send_button.disabled = false;
   var remote_button = document.querySelector('#remote-button');
@@ -93,6 +95,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   
     status.innerText = "Connecting";
+    status_error.innerText = "";
     const str_ip = ip_input.value;
     const str_port = port_input.value;
     const str_chamber = chamber_input.value;
@@ -128,18 +131,30 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     var bt_raw_data = ""
     socket.onmessage = function(event){
-      textArea.value+=event.data;
-      textArea.value += '\n'
-      textArea.scrollTop = textArea.scrollHeight;
       let message = event.data.toString();
+      const json = jsonObject(message);
+      if (json && json.type === 'log'){//a DLC log line: shown, never taken for Success or Ready!
+        appendDialog([json.time, json.level, json.message].filter(v => v !== undefined && v !== null).join(' '));
+        return;
+      }
+      appendDialog(message);
       if (current_test == "BT" && message.includes("'bluetooth --send_raw")){
         bt_raw_data += '\n'
         bt_raw_data += event.data
       }
-      if (message.includes("Success") && message.includes("status")){
-        if (message.length<150 || (message.includes("command") && message.includes("power"))){
+      if (json && json.status === "Fail"){//the DLC refused the command or could not carry it out
+        const error = json.error === undefined || json.error === null ? "" : String(json.error);
+        status.innerText = "Fail";
+        status.style.color = 'red';
+        status_error.innerText = error;
+        failEmitting(lastCommand, error);
+        bt_raw_data = ""
+      }else if (json ? json.status === "Success" : (message.includes("Success") && message.includes("status"))){
+        //a JSON reply by its status; other DLCs' text replies by the words, as before
+        if (json || message.length<150 || (message.includes("command") && message.includes("power"))){
           status.innerText = "Success"; 
           status.style.color = 'green';
+          status_error.innerText = "";
           if (bt_raw_data!=""){
             completeEmitting(lastCommand,bt_raw_data);
           }else{
@@ -173,9 +188,10 @@ document.addEventListener('DOMContentLoaded', function() {
   
   function isWifiPowerChange(newCommand){
     try{
-      // UWB re-sends the same signal with a new power while tuning, and GSM/WCDMA powers are
-      // above 5 dBm: always the normal path, so lastCommand (status.Json) is the command really sent
-      if (newCommand['technology'].includes('BT') || ['UWB','GSM','WCDMA'].includes(newCommand['technology']) || parseInt(newCommand['power'])<=5){
+      // UWB re-sends the same signal with a new power while tuning, GSM/WCDMA powers are above
+      // 5 dBm, and FR2 has no power key, so a repeated FR2 command would match: always the normal
+      // path for these, so lastCommand (status.Json) is the command really sent
+      if (newCommand['technology'].includes('BT') || ['UWB','GSM','WCDMA','FR2'].includes(newCommand['technology']) || parseInt(newCommand['power'])<=5){
         return false
       }
       delete newCommand.power;
@@ -226,6 +242,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     status.innerText = "Waiting DUT Reply";
     status.style.color = 'yellow';
+    status_error.innerText = "";
     var dic_choices = {};
     for(const k in selected_par_dict){
       console.log(`#input${k}`);
@@ -295,6 +312,9 @@ document.addEventListener('DOMContentLoaded', function() {
       }else if (button.textContent === 'WCDMA') {
         var parDict = wcdma_par_dict;
         selected_test = "WCDMA";
+      }else if (button.textContent === 'FR2') {
+        var parDict = fr2_par_dict;
+        selected_test = "FR2";
       }
       selected_par_dict = parDict
       // Add the appropriate number of group elements to the main page
@@ -310,6 +330,14 @@ document.addEventListener('DOMContentLoaded', function() {
         input.setAttribute('data-id', k);
         console.log(input.id);
         label.innerText = k
+        if (selected_test === "FR2"){//any value can be typed: the FR2 DLC checks it
+          label.innerText = fr2_labels[k] || k;
+          input.dataset.default = fr2_defaults[k] || '';
+          input.value = input.dataset.default;
+          if (k === 'beamId2'){
+            input.placeholder = 'same as beamId1';
+          }
+        }
         datalist.id = k
         group.appendChild(label)
         // Line 300 - 318: Add the i button right after Ant
@@ -373,7 +401,7 @@ document.addEventListener('DOMContentLoaded', function() {
   function resetInputs() {
     var inputs = document.querySelectorAll('#group-area input');
     inputs.forEach(input => {
-      input.value = '';
+      input.value = input.dataset.default || '';
       input.disabled = false;
     });
   }
@@ -443,6 +471,33 @@ function createAntInfoButton() {
   button.setAttribute('data-bs-content', 'C0A0: Primary Ant1<br/> C1A0: Primary Ant2<br/>C0A0+C1A0: Primary MIMO<br/>C0A1: Diversity Ant1<br/>C1A1: Diversity Ant2<br/>C0A1+C1A0: MIMO Ant1 Diversity<br/>C0A0+C1A1: MIMO Ant2 Diversity');
   button.textContent = 'i';
   return button;
+}
+
+// The Log Information box keeps about the last LOG_MAX_LINES lines: the FR2 DLC logs every
+// DUT command and reply, which would grow the box without end.
+const LOG_MAX_LINES = 2000;
+function appendDialog(text) {
+  let value = textArea.value + text + '\n';
+  const lines = value.split('\n');
+  if (lines.length > LOG_MAX_LINES + 200) {
+    value = lines.slice(-(LOG_MAX_LINES + 1)).join('\n');
+  }
+  textArea.value = value;
+  textArea.scrollTop = textArea.scrollHeight;
+}
+
+// A message that is one JSON object, such as a log record ({"type": "log", "time", "level",
+// "message"}) or a reply ({"command", "status": "Success" or "Fail", "error"}); otherwise null.
+function jsonObject(message) {
+  if (!message.trimStart().startsWith('{')) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(message);
+    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch (err) {
+    return null;
+  }
 }
 
 

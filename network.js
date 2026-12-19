@@ -56,6 +56,16 @@ export async function completeEmitting(data = NaN,bt_raw = ""){
     console.log("Notified Server!");
 }
 
+// The DUT controller refused the command or could not carry it out. Recorded where a success
+// is, so the test software sees the failure instead of waiting; "emitted" is left alone, so the
+// command is not taken as applied.
+export async function failEmitting(data, error){
+    if (selected_chamber === "" || !db){
+      return;   // not listening: nothing to record
+    }
+    await setDoc(doc(db,selected_chamber,"status"),{"status":"Fail","Json":data,"error":error});
+}
+
 
 export async function connect(chamber,remoteMode = false){
     selected_chamber = chamber;
